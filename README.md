@@ -18,6 +18,8 @@
 
 - mix-theme: 创集：博客+漫画主题 by Vue3
 
+- [basketball-theme](./【10】basketball-theme/README.md): 半场 3 对 3 篮球战术板，支持布置站位、标注路线和分步回放
+
 - 关于 articleInfo.articleType 
   1:独立资源
   2:组合资源(合集)
