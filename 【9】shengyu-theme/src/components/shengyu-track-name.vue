@@ -3,13 +3,14 @@ import { themeAssets } from "@/assets/theme";
 import { authAbnormal, detailLocation, type AudioEntry } from '@/api/shengyu';
 import { authErrorIcon, freezeIcon } from '@/utils/status-icons';
 
-defineProps<{ item: AudioEntry }>();
+defineProps<{ item: AudioEntry; trackNumber?: number }>();
 defineEmits<{ authorize: [item: AudioEntry] }>();
 </script>
 
 <template>
   <div class="sy-track-name" role="cell">
-    <RouterLink class="sy-track-cover-link" :to="detailLocation(item)" :aria-label="item.exhibitTitle"><img :src="item.coverImages?.[0] || themeAssets.defaultCover" alt="" /></RouterLink>
+    <span v-if="trackNumber != null" class="sy-track-number">{{ trackNumber }}</span>
+    <RouterLink v-else class="sy-track-cover-link" :to="detailLocation(item)" :aria-label="item.exhibitTitle"><img :src="item.coverImages?.[0] || themeAssets.defaultCover" alt="" /></RouterLink>
     <div class="sy-track-title-area">
       <img v-if="item.articleInfo?.status === 2" class="sy-track-state" :src="freezeIcon" alt="封禁" title="封禁" />
       <span v-else-if="item.onlineStatus === 0" class="sy-track-offline">已下架</span>
@@ -22,6 +23,7 @@ defineEmits<{ authorize: [item: AudioEntry] }>();
 
 <style scoped>
 .sy-track-cover-link { flex: 0 0 50px; }
+.sy-track-name > .sy-track-number { display: grid; place-items: center; flex: 0 0 50px; height: 50px; font-size: 16px; font-weight: 600; line-height: 22px; color: var(--sy-muted); }
 .sy-track-title-area { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .sy-track-title-link { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .sy-track-title-link:hover { color: var(--sy-brand); text-decoration: underline; text-underline-position: under; }

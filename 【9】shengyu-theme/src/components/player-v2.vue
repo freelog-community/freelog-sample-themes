@@ -407,8 +407,8 @@
           </div>
 
           <div v-if="podcastPlayback" class="podcast-seek-controls">
-            <button class="control-btn" type="button" aria-label="后退15秒" title="后退15秒" @click="skipPodcast(-15)"><img class="podcast-rewind" :src="podcastSeekIcons.back" alt="" /></button>
-            <button class="control-btn" type="button" aria-label="前进15秒" title="前进15秒" @click="skipPodcast(15)"><img class="podcast-forward" :src="podcastSeekIcons.forward" alt="" /></button>
+            <button class="control-btn" type="button" aria-label="后退15秒" title="后退15秒" @click="skipPodcast(-15)"><i class="freelog fl-icon-houtui15s" aria-hidden="true"></i></button>
+            <button class="control-btn" type="button" aria-label="前进15秒" title="前进15秒" @click="skipPodcast(15)"><i class="freelog fl-icon-qianjin15s" aria-hidden="true"></i></button>
           </div>
           <div class="progress-area">
             <button v-if="playingInfo" class="now-playing-title" :title="playingInfo?.itemTitle || playingInfo?.exhibitTitle" @click="openPlayingDetail">{{ playingInfo?.itemTitle || playingInfo?.exhibitTitle }}</button>
@@ -527,8 +527,6 @@ import playerMixin from "./player.mixin.js";
 import { isPodcast, detailLocation } from '@/api/shengyu';
 import { applyPodcastRate, seekPodcast } from '@/utils/podcast-playback';
 import PodcastRate from './shengyu-podcast-rate.vue';
-import rewindSvg from '@/assets/images/shengyu-podcast-rewind.svg?raw';
-import forwardSvg from '@/assets/images/shengyu-podcast-forward.svg?raw';
 import collapsedEmpty from '@/assets/images/shengyu-player-empty.svg?raw';
 import collapsedBack from '@/assets/images/shengyu-player-back.svg?raw';
 import collapsedPrev from '@/assets/images/shengyu-player-prev.svg?raw';
@@ -553,7 +551,6 @@ export default {
   data() {
     return {
       podcastRate: 1,
-      podcastSeekIcons: { back: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rewindSvg)}`, forward: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(forwardSvg)}` },
       collapsedIcons: Object.fromEntries(Object.entries({ empty: collapsedEmpty, back: collapsedBack, 'fl-icon-shangyiqu': collapsedPrev, 'fl-icon-zanting1': collapsedPause, 'fl-icon-xiayiqu': collapsedNext }).map(([key, svg]) => [key, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`])),
       collapsedDockExpanded: false,
       collapsedExpandTimer: null,

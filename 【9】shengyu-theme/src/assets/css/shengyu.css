@@ -40,7 +40,6 @@
   --sy-floating-bg: rgb(34 34 34 / 10%);
 }
 [data-theme="light"] .pc-player-v2-collapsed .expand-btn img,
-[data-theme="light"] .podcast-seek-controls img,
 [data-theme="light"] .pc-player-v2-collapsed .control-btn img,
 [data-theme="light"] .pc-player-v2 .expanded-empty-icon,
 [data-theme="light"] .pc-player-v2-collapsed .collapsed-empty-icon {

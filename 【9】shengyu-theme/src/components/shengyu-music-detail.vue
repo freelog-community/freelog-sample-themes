@@ -130,9 +130,9 @@ onBeforeUnmount(() => {
         <PodcastEpisode v-for="track in tracks" :key="entryKey(track)" :item="track" @play="emit('play', $event)" @collect="emit('collect', $event)" @share="emit('share', $event)" @authorize="emit('authorize', $event)" />
       </div>
       <div v-else class="sy-track-table" role="table" aria-label="包含音乐" :class="{ 'with-metadata': !album }">
-        <div class="sy-track-header" role="row"><span class="sy-track-name" role="columnheader"><span>封面</span><span>歌曲</span></span><span aria-hidden="true"></span><span v-if="!album" role="columnheader">艺人</span><span v-if="!album" role="columnheader">专辑</span><span class="sy-track-time" role="columnheader">时长</span></div>
-        <div v-for="track in tracks" :key="entryKey(track)" class="sy-track-row" role="row" :class="{ unavailable: unplayable(track) }">
-          <TrackName :item="track" @authorize="emit('authorize', $event)" />
+        <div class="sy-track-header" role="row"><span class="sy-track-name" role="columnheader"><span>{{ album ? "" : "封面" }}</span><span>歌曲</span></span><span aria-hidden="true"></span><span v-if="!album" role="columnheader">艺人</span><span v-if="!album" role="columnheader">专辑</span><span class="sy-track-time" role="columnheader">时长</span></div>
+        <div v-for="(track, index) in tracks" :key="entryKey(track)" class="sy-track-row" role="row" :class="{ unavailable: unplayable(track) }">
+          <TrackName :item="track" :track-number="album ? index + 1 : undefined" @authorize="emit('authorize', $event)" />
           <Actions compact :item="track" @play="emit('play', $event)" @queue="emit('queue', $event)" @collect="emit('collect', $event)" @share="emit('share', $event)" />
           <span v-if="!album" class="sy-track-metadata" role="cell" :title="artist(track)">{{ artist(track) || '未知' }}</span>
           <span v-if="!album" class="sy-track-metadata" role="cell" :title="properties(track).album_name || track.albumName">{{ properties(track).album_name || track.albumName || '未知' }}</span>
