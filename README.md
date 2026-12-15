@@ -22,3 +22,5 @@
   1:独立资源
   2:组合资源(合集)
   3:节点组合资源 4:存储对象
+- shengyu-theme: 声屿：音乐 + 播客混合主题 by Vue3（默认暗黑模式，端口 8109）
+- [static-showcase-theme](./【10】static-showcase-theme/README.md)：展集，读取节点已上线的「网页作品」，支持 HTML 简历、作品集和纯前端网页游戏（Vue 3，本地 HTTPS 联调端口 8111）。

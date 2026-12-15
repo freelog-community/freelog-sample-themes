@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { freelogApp } from "freelog-runtime";
-import { ref, onBeforeMount, defineAsyncComponent, nextTick, watchEffect } from "vue";
+import { ref, computed, onBeforeMount, defineAsyncComponent, nextTick, watchEffect } from "vue";
 import { useStore } from "vuex";
 import { useRoute } from "vue-router";
 import { useMyRouter, useMyScroll } from "@/utils/hooks";
@@ -15,7 +15,18 @@ const route = useRoute();
 const store = useStore();
 const { switchPage } = useMyRouter();
 let exhibitId = route.query.id as string;
+const DEFAULT_COVER = "//static.testfreelog.com/static/default_cover.png";
 const exhibitInfo = ref<any>(null);
+const coverFailed = ref(false);
+const coverSrc = computed(() => {
+  if (!exhibitInfo.value) return "";
+  if (coverFailed.value) return DEFAULT_COVER;
+  return exhibitInfo.value.coverImages?.[0] || DEFAULT_COVER;
+});
+const onCoverError = () => {
+  if (coverFailed.value) return;
+  coverFailed.value = true;
+};
 const sortOrder = ref<string>("asc"); // 默认排序为正序
 const recommendList = ref<any[]>([]);
 const nodeInfo = freelogApp.nodeInfo;
@@ -157,7 +168,9 @@ const getRecommendList = async () => {
         item.collectionList = res.data.data as any;
       }
     }
-    recommendList.value = recommendData.slice(0, 6);
+    recommendList.value = recommendData
+      .filter((i: ExhibitItem) => [0, 4].includes(i.defaulterIdentityType ?? -1))
+      .slice(0, 6);
   }
 };
 
@@ -218,6 +231,7 @@ watchEffect(() => {
 
     // 更新 exhibitId 值
     exhibitId = route.query.id as string;
+    coverFailed.value = false;
 
     getExhibitInfo();
     getRecommendList();
@@ -241,7 +255,7 @@ onBeforeMount(() => {
         class="column-cover"
         :class="{ pc: !store.state.inMobile, mobile: store.state.inMobile }"
       >
-        <img :src="exhibitInfo?.coverImages?.[0]" alt="column-cover" />
+        <img v-if="coverSrc" :src="coverSrc" alt="" @error="onCoverError" />
       </div>
 
       <div class="column-info">
@@ -351,6 +365,8 @@ onBeforeMount(() => {
 
   .column-cover {
     width: 100%;
+    background: #f5f5f5;
+    overflow: hidden;
 
     &.pc {
       height: 654px;
@@ -361,6 +377,7 @@ onBeforeMount(() => {
     }
 
     img {
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: contain;

@@ -482,12 +482,7 @@ export default {
 
     /** 注册 */
     register() {
-      const url = freelogApp.getCurrentUrl();
-      const mainUrl = url.split("?")[0];
-      const reg = window.HOST_END==='.cn'? /\.([^.]*)\.cn/: /\.([^.]*)\.com/;
-      const domain = reg.exec(mainUrl);
-      const domainName = domain ? domain[1] : "freelog";
-      window.open(`https://user.${domainName}${window.HOST_END}/logon`);
+      return freelogApp.callRegister();
     },
 
     /** 搜索 */

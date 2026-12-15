@@ -33,6 +33,9 @@ export default {
       currentRandomIndex: 0, // 当前随机播放索引
       shuffledList: [], // 随机播放列表
       randomPlayListSignature: "", // 播放列表曲目集合签名，用于避免无变化时重洗
+      iosPlaybackSrc: "",
+      iosBlobTriedFor: "",
+      iosTrackKey: "",
       store
       // realDuration: ""
     };
@@ -84,6 +87,15 @@ export default {
 
         this.store.setData({ key: "progress", value: 0 });
         this.playingInfo = cur;
+        const trackKey = `${cur?.exhibitId || ""}:${cur?.itemId || ""}`;
+        if (trackKey !== this.iosTrackKey) {
+          this.iosTrackKey = trackKey;
+          this.iosBlobTriedFor = "";
+          if (this.iosPlaybackSrc) {
+            URL.revokeObjectURL(this.iosPlaybackSrc);
+            this.iosPlaybackSrc = "";
+          }
+        }
 
         if (this.currentPlayMode === "RANDOM" && cur) {
           this.syncRandomIndexToPlaying();
@@ -520,9 +532,74 @@ export default {
       }
     },
 
+    sniffAudioBytes(bytes) {
+      const ascii = (start, length) =>
+        String.fromCharCode(...bytes.slice(start, start + length));
+      if (bytes.length >= 4 && ascii(0, 4) === "fLaC") return { type: "audio/flac", label: "FLAC" };
+      if (bytes.length >= 4 && ascii(0, 4) === "OggS") return { type: "audio/ogg", label: "OGG" };
+      if (bytes.length >= 4 && ascii(0, 4) === "RIFF") return { type: "audio/wav", label: "WAV" };
+      if (bytes.length >= 3 && ascii(0, 3) === "ID3") return { type: "audio/mpeg", label: "MP3" };
+      if (bytes.length >= 2 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) {
+        return { type: "audio/mpeg", label: "MP3" };
+      }
+      if (bytes.length >= 8 && ascii(4, 4) === "ftyp") return { type: "audio/mp4", label: "M4A" };
+      const head = ascii(0, 8).replace(/[^\x20-\x7e]/g, ".");
+      return { type: "", label: head || "未知" };
+    },
+
+    /** Safari 对部分直链报错误码 4：拉下来核对文件头，真 MP3/M4A 再用本地地址播 */
+    async retryIosPlayback(url) {
+      try {
+        const res = await fetch(url, { credentials: "include" });
+        const contentType = (res.headers.get("content-type") || "").split(";")[0];
+        if (!res.ok) {
+          showToast(`音频地址返回 ${res.status}（${contentType || "无类型"}）`);
+          this.store.setData({ key: "playing", value: false });
+          return;
+        }
+        const buf = await res.arrayBuffer();
+        const sniffed = this.sniffAudioBytes(new Uint8Array(buf.slice(0, 16)));
+        if (["FLAC", "OGG"].includes(sniffed.label)) {
+          showToast(`这首标记是 MP3，文件实际是 ${sniffed.label}，iOS 无法播放`);
+          this.store.setData({ key: "playing", value: false });
+          return;
+        }
+        if (contentType && !contentType.startsWith("audio/") && !sniffed.type) {
+          showToast(`音频地址不是音频（${contentType}，文件头 ${sniffed.label}）`);
+          this.store.setData({ key: "playing", value: false });
+          return;
+        }
+        const blobType = sniffed.type || (contentType.startsWith("audio/") ? contentType : "audio/mpeg");
+        if (this.iosPlaybackSrc) URL.revokeObjectURL(this.iosPlaybackSrc);
+        this.iosPlaybackSrc = URL.createObjectURL(new Blob([buf], { type: blobType }));
+      } catch (error) {
+        showToast(`无法读取音频内容（${error?.message || "跨域限制"}）`);
+        this.store.setData({ key: "playing", value: false });
+      }
+    },
+
     /** 播放失败 */
-    playError() {
+    playError(e) {
       if (!this.playing) return;
+
+      const mime =
+        this.playingInfo?.versionInfo?.exhibitProperty?.mime ||
+        this.playingInfo?.articleInfo?.articleProperty?.mime ||
+        "";
+      const errCode = e?.target?.error?.code;
+      const remoteUrl = this.playingInfo?.url || "";
+
+      if (
+        (this.store.isIOS || this.store.inMobile) &&
+        errCode === 4 &&
+        remoteUrl &&
+        !remoteUrl.startsWith("blob:") &&
+        this.iosBlobTriedFor !== remoteUrl
+      ) {
+        this.iosBlobTriedFor = remoteUrl;
+        this.retryIosPlayback(remoteUrl);
+        return;
+      }
 
       const supportMimeList = [
         "audio/mp4",
@@ -532,8 +609,9 @@ export default {
         "audio/webm",
         "audio/flac"
       ];
-      if (!supportMimeList.includes(this.playingInfo?.versionInfo.exhibitProperty.mime)) {
-        showToast("无法播放");
+      if (!supportMimeList.includes(mime)) {
+        showToast(mime ? `无法播放（${mime}）` : "无法播放");
+        this.store.setData({ key: "playing", value: false });
         return;
       }
 
@@ -542,7 +620,17 @@ export default {
         showToast("已封禁，无法播放");
         return;
       }
-      showToast("当前浏览器无法播放，请更换浏览器重试");
+
+      this.store.setData({ key: "playing", value: false });
+      if (errCode === 3 || errCode === 4) {
+        showToast(`手机无法解码这首（${mime || "未知格式"}，错误码 ${errCode}）`);
+        return;
+      }
+      showToast(
+        errCode
+          ? `当前浏览器无法播放（错误码 ${errCode}，${mime || "未知格式"}）`
+          : "当前浏览器无法播放，请更换浏览器重试"
+      );
     },
 
     /** 播放/暂停 */

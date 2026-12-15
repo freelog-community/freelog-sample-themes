@@ -265,8 +265,11 @@ export default {
 
 <style scoped lang="scss">
 .article-wrapper-v2 {
+  min-width: 0;
+  max-width: 100%;
+
   &.in-pc {
-    min-width: 295px;
+    width: 100%;
     max-width: 370px;
   }
 
@@ -391,20 +394,16 @@ export default {
     }
   }
   .article-title {
+    width: 100%;
+    min-width: 0;
     font-weight: 600;
     font-size: 16px;
     color: #222222;
     line-height: 22px;
     margin-top: 10px;
-    // overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     padding-left: 1px;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
 
     .weigui-icon {
       margin-right: 5px;
@@ -428,10 +427,13 @@ export default {
 
     .title-container {
       position: relative;
-      display: inline-block;
+      flex: 1;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .title {
+      width: 100%;
       max-width: 100%;
       cursor: pointer;
       transition: all 0.2s linear;
@@ -440,6 +442,9 @@ export default {
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow-wrap: anywhere;
+      word-break: break-all;
 
       &:hover {
         opacity: 1;

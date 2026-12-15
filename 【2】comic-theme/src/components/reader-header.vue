@@ -172,6 +172,7 @@ import { callLogin, callLoginOut } from "@/api/freelog";
 import { ExhibitItem } from "@/api/interface";
 import { useMyLocationHistory, useMyRouter } from "@/utils/hooks";
 import { State } from "@/store/index";
+import { freelogApp } from "freelog-runtime";
 export default {
   name: "reader-header",
 
@@ -197,7 +198,7 @@ export default {
     const methods = {
       /** 注册 */
       register() {
-        window.open("https://user.freelog.cn/logon");
+        return (freelogApp as any).callRegister();
       },
 
       /** 改变 header 显示状态 */

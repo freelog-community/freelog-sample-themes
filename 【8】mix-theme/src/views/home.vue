@@ -1045,7 +1045,7 @@ export default {
 
     .article-list {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 30px;
       margin-bottom: 80px;
     }
@@ -1105,7 +1105,7 @@ export default {
 
 @media screen and (min-width: 1300px) {
   .article-list {
-    grid-template-columns: repeat(4, 1fr) !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
 }
 </style>

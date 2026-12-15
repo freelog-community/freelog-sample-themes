@@ -36,7 +36,7 @@
           </div>
 
           <!-- 上一篇 | 下一篇 -->
-          <div class="prev-next-box" v-if="articleData?.articleInfo?.articleType === 3">
+          <div class="prev-next-box" v-if="showChapterNav">
             <!-- 上一篇 -->
             <div
               class="prev-card"
@@ -290,7 +290,7 @@
           </div>
 
           <!-- 上一篇 | 下一篇 -->
-          <div class="prev-next-box" v-if="articleData?.articleInfo?.articleType === 3">
+          <div class="prev-next-box" v-if="showChapterNav">
             <!-- 上一篇 -->
             <div
               class="prev-card"
@@ -759,6 +759,8 @@ export default {
         const tempRecommendData: any[] = [];
 
         for (const item of recommendData) {
+          if (![0, 4].includes(item.defaulterIdentityType)) continue;
+
           const subList = await freelogApp.getCollectionSubListByPage(item.exhibitId, {
             sortType: -1,
             skip: 0,
@@ -802,6 +804,11 @@ export default {
           .slice(0, 6);
       }
     };
+
+    /** 合集（articleType 2）与节点专栏（articleType 3）都按目录提供上下篇 */
+    const showChapterNav = computed(() => {
+      return [2, 3].includes(data.articleData?.articleInfo?.articleType as number);
+    });
 
     const prevArticle = computed(() => {
       const { itemId } = query.value;
@@ -898,6 +905,7 @@ export default {
       errorMsg,
       prevArticle,
       nextArticle,
+      showChapterNav,
       markdownWrapperRef,
       backTopPositionStyle
     };
@@ -962,6 +970,8 @@ export default {
         font-weight: 600;
         color: #222222;
         line-height: 28px;
+        overflow-wrap: anywhere;
+        word-break: break-all;
       }
 
       .other-info {
@@ -1140,7 +1150,9 @@ export default {
   // PC
   .reader-body {
     width: 1080px;
+    max-width: 100%;
     margin: 0 auto;
+    min-width: 0;
 
     .article-cover {
       width: 1080px;
@@ -1168,12 +1180,17 @@ export default {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        min-width: 0;
 
         .article-title {
+          flex: 1;
+          min-width: 0;
           font-size: 36px;
           font-weight: 600;
           color: #222222;
           line-height: 46px;
+          overflow-wrap: anywhere;
+          word-break: break-all;
         }
 
         .share-btn {
@@ -1318,7 +1335,11 @@ export default {
 
           .markdown-wrapper {
             width: 725px;
+            max-width: 100%;
+            min-width: 0;
             margin-right: auto;
+            overflow-wrap: anywhere;
+            word-break: break-all;
 
             &.withoutCategory {
               flex-grow: 1;
