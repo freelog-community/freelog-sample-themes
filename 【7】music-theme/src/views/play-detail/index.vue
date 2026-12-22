@@ -854,7 +854,13 @@ import HomePlayList from "@/components/play-list.vue";
 import Voice from "@/components/voice.vue";
 import DetailFloatMenu from "@/components/detail-float-menu.vue";
 import { currentTheme } from "@/utils/theme-manager";
-import { useMyAuth, useMyCollection, useMyPlay } from "@/utils/hooks";
+import {
+  useMyAuth,
+  useMyCollection,
+  useMyPlay,
+  resolveSignedExhibitAuth,
+  syncDetailAlbumAuthState
+} from "@/utils/hooks";
 import { showToast, absoluteTime, secondsToHMS } from "@/utils/common";
 import { updateWxConfig } from "@/utils/update-wx-share";
 import { useGlobalStore } from "@/store/global";
@@ -964,10 +970,16 @@ export default {
 
     "store.authIdList": {
       handler(cur) {
-        if (cur.includes(this.voiceInfo.exhibitId)) {
-          this.voiceInfo.defaulterIdentityType = 0;
-          this.collectionData.forEach(i => (i.defaulterIdentityType = 0));
-        }
+        if (!this.voiceInfo?.exhibitId || !cur?.includes(this.voiceInfo.exhibitId)) return;
+        this.applyDetailAlbumAuthState();
+      },
+      immediate: true,
+      deep: true
+    },
+
+    "store.signedList": {
+      handler() {
+        this.applyDetailAlbumAuthState();
       },
       deep: true
     },
@@ -1589,6 +1601,12 @@ export default {
             exhibitTitle: itemTitle
           });
 
+          let subAuthType = subStatusInfo?.data?.data?.[0]?.defaulterIdentityType;
+          const parentAuth = await freelogApp.getExhibitAuthStatus(this.id);
+          let parentAuthType = parentAuth?.data?.data?.[0]?.defaulterIdentityType;
+          parentAuthType = await resolveSignedExhibitAuth(this.id, parentAuthType, this.store);
+          if (parentAuthType === 0) subAuthType = 0;
+
           this.voiceInfo = {
             ...subData,
             coverImages: exhibitInfo?.data?.data?.coverImages,
@@ -1600,12 +1618,14 @@ export default {
                   subData.articleInfo?.firstVersionReleaseDate
               }
             },
-            defaulterIdentityType: subStatusInfo?.data?.data?.[0]?.defaulterIdentityType,
+            defaulterIdentityType: subAuthType,
             exhibitTitle: subData.itemTitle,
             updateDate: subData.articleInfo?.latestVersionReleaseDate,
             url,
-            onlineStatus: exhibitInfo?.data?.data?.onlineStatus
+            onlineStatus: exhibitInfo?.data?.data?.onlineStatus,
+            exhibitId: this.id
           };
+          this.applyDetailAlbumAuthState();
         } else {
           // 普通展品
           const [exhibitInfo, statusInfo, url] = await Promise.all([
@@ -1621,13 +1641,14 @@ export default {
 
           updateWxConfig(exhibitData);
 
+          let exhibitAuthType = statusInfo?.data?.data?.[0]?.defaulterIdentityType;
+          exhibitAuthType = await resolveSignedExhibitAuth(this.id, exhibitAuthType, this.store);
+
           this.voiceInfo = {
             ...exhibitData,
-            defaulterIdentityType: statusInfo?.data?.data?.[0]?.defaulterIdentityType,
+            defaulterIdentityType: exhibitAuthType,
             url
           };
-
-          console.log("voiceInfo", this.voiceInfo);
 
           // 合集
           const { articleInfo, exhibitName, coverImages, onlineStatus, versionInfo } = exhibitData;
@@ -1640,6 +1661,9 @@ export default {
               onlineStatus,
               versionInfo
             );
+            this.applyDetailAlbumAuthState();
+          } else {
+            this.applyDetailAlbumAuthState();
           }
         }
 
@@ -1662,8 +1686,13 @@ export default {
     },
 
     /** 授权 */
-    async getAuth() {
-      useMyAuth.getAuth(this.voiceInfo);
+    applyDetailAlbumAuthState() {
+      syncDetailAlbumAuthState(this.voiceInfo, this.collectionData, this.id, this.store);
+    },
+
+    async getAuth(data) {
+      await useMyAuth.getAuth(data || this.voiceInfo);
+      this.applyDetailAlbumAuthState();
     },
 
     /** 获取合集里的单品列表 */
@@ -1722,6 +1751,7 @@ export default {
         this.subTotal = 0;
         this.subSkip = 0;
         this.subTempData = [];
+        this.applyDetailAlbumAuthState();
       }
     },
 
@@ -1759,6 +1789,8 @@ export default {
         const tempRecommendData = [];
 
         for (const item of recommendData) {
+          if (![0, 4].includes(item.defaulterIdentityType)) continue;
+
           const subList = await freelogApp.getCollectionSubListByPage(item.exhibitId, {
             skip: 0,
             limit: 1_000,
@@ -1796,9 +1828,11 @@ export default {
           tempRecommendData.push(...dataList);
         }
 
-        this.recommendData = tempRecommendData.slice(0, 5);
+        this.recommendData = tempRecommendData
+          .filter(i => [0, 4].includes(i.defaulterIdentityType))
+          .slice(0, 5);
       } else {
-        this.recommendData = recommendData;
+        this.recommendData = recommendData.filter(i => [0, 4].includes(i.defaulterIdentityType));
       }
     },
 

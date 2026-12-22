@@ -3,7 +3,9 @@
   <div class="player-v2-wrapper player-wrapper">
     <audio
       ref="player"
-      :src="store.initUrl ? store.initUrl : playingInfo ? playingInfo.url : ''"
+      playsinline
+      webkit-playsinline
+      :src="store.initUrl ? store.initUrl : iosPlaybackSrc || (playingInfo ? playingInfo.url : '')"
       @loadedmetadata="loadedVoice()"
       @timeupdate="store.initUrl === null && audioPlayUpdate()"
       @ended="store.initUrl === null && endVoice()"
@@ -656,7 +658,7 @@ export default {
         playerEl.style.removeProperty("--collapse-dy");
         playerEl.style.removeProperty("--collapse-scale");
       }
-      this.$el.style.removeProperty("--collapse-scale");
+      this.$el?.style?.removeProperty("--collapse-scale");
       this.collapseAnimating = false;
     },
 
@@ -687,7 +689,7 @@ export default {
         `${targetCenterY - (rect.top + rect.height / 2)}px`
       );
       playerEl.style.setProperty("--collapse-scale", collapseScale);
-      this.$el.style.setProperty("--collapse-scale", collapseScale);
+      this.$el?.style?.setProperty("--collapse-scale", collapseScale);
 
       this.collapseAnimating = true;
       this.collapsePlayer();
@@ -721,7 +723,7 @@ export default {
         playerEl.style.removeProperty("--collapse-dy");
         playerEl.style.removeProperty("--collapse-scale");
       }
-      this.$el.style.removeProperty("--collapse-scale");
+      this.$el?.style?.removeProperty("--collapse-scale");
 
       this.collapseAnimating = false;
     },
