@@ -1,5 +1,6 @@
 import { ballPosition, WIDTH, HEIGHT } from './model.js';
-import { isRoute, routeGeometry } from './routes.js';
+import { PLAYER_RADIUS } from './geometry.js';
+import { isRoute, segments } from './routes.js';
 
 // A seeded maple floor keeps the grain identical across re-renders and screenshots.
 export function paintFloor(canvas) {
@@ -71,7 +72,7 @@ export const colors = ['#2563eb', '#eb4149'];
 export function pieces(step, small = false) {
   const players = step.players.map(([x, y], index) => `
     <g transform="translate(${x} ${y})" data-player="${index}">
-      <circle r="29" fill="${colors[index < 3 ? 0 : 1]}" stroke="white" stroke-width="4"/>
+      <circle r="${PLAYER_RADIUS - 3}" fill="${colors[index < 3 ? 0 : 1]}" stroke="white" stroke-width="6" paint-order="stroke"/>
       ${small ? '' : `<text y="10" text-anchor="middle" fill="white" font-size="29" font-family="Arial,sans-serif" font-weight="700">${index % 3 + 1}</text>`}
     </g>`).join('');
   if (small) return players;
@@ -87,18 +88,11 @@ export function marking({ type, points, bend }, index) {
   const [start, ...tail] = points;
   if (!tail.length) return '';
   const [x, y] = tail.at(-1);
-  let [px, py] = points.at(-2);
+  const path = segments({ type, points, bend });
+  const [px, py] = path.at(-1).control ?? points.at(-2);
   let d = 'M' + start.join(' ');
-  if (isRoute(type) && points.length === 2) {
-    [px, py] = routeGeometry(points, bend).control;
-    d += ` Q${px} ${py} ${x} ${y}`;
-  } else {
-    // Preserve freehand annotations and routes from earlier saved plays.
-    for (let i = 0; i < tail.length - 1; i++) {
-      const [a, b] = tail[i], [c, e] = tail[i + 1];
-      d += ` Q${a} ${b} ${(a + c) / 2} ${(b + e) / 2}`;
-    }
-    d += ` L${x} ${y}`;
+  for (const { control, end } of path) {
+    d += control ? ` Q${control.join(' ')} ${end.join(' ')}` : ` L${end.join(' ')}`;
   }
   const angle = Math.atan2(y - py, x - px) * 180 / Math.PI;
   const tip = type === 'pen' ? '' : `<path transform="translate(${x} ${y}) rotate(${angle})"

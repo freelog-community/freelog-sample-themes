@@ -1,5 +1,10 @@
 node_modules/
 dist/
-dist.zip
+/dist.zip
+/basketball.html
+/basketball-prod-v*.zip
+
+# Local Freelog credentials, release helpers and development samples
 .freelog/
-basketball.html
+/publish-dev-[0-9]*.mjs
+/plays/

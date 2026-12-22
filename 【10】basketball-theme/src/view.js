@@ -1,6 +1,10 @@
 import { basketball, courtLines } from './court.js';
 
 const paths = {
+  discover: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
+  back: 'M20 12H4m7-7-7 7 7 7',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   undo: 'M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2',
   redo: 'm15 5 6 6-6 6m6-6H10a6 6 0 0 0-6 6v2',
   folder: 'M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 18l2-7h17l-2 8a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2Z',
@@ -37,9 +41,29 @@ export function icon(name, size = 19) {
 
 export const escapeText = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
+export function introButton(item, index) {
+  const source = item.intro ? item : index == null ? item.parent : null;
+  if (!source?.intro) return '';
+  const label = source.collection ? '合集简介' : '战术简介';
+  const action = index == null ? 'data-act="intro"' : `data-intro="${index}"`;
+  return `<button type="button" class="pb-intro" ${action} aria-haspopup="dialog"
+    aria-label="查看${escapeText(source.title)}的完整${label}">
+    <span><b>${label}</b>${escapeText(source.intro)}</span>${icon('back',15)}
+  </button>`;
+}
+
+export function introContent(item) {
+  return [item, item.parent].filter(source => source?.intro).map(source =>
+    `<section class="pb-intro-full">
+      ${source.cover ? `<img alt="" referrerpolicy="no-referrer" src="${escapeText(source.cover)}">` : ''}
+      <strong>${source.collection ? '合集 · ' : ''}${escapeText(source.title)}</strong>
+      <p>${escapeText(source.intro)}</p>
+    </section>`).join('');
+}
+
 const tools = [
   ['move', '移动', '拖动球员或篮球，双击球员切换持球人'],
-  ['run', '跑位', '拖动画出跑位实线，再拖动橙色圆点调整弧度'],
+  ['run', '跑位', '从球员身上拖出跑位线，拖动橙色圆点调整弧度，回放时沿线跑动'],
   ['pass', '传球', '拖动画出传球虚线，再拖动橙色圆点调整弧度'],
   ['screen', '掩护', '拖动画出掩护线'],
   ['pen', '画笔', '自由标注'],
@@ -58,17 +82,43 @@ export const view = `
       </svg>Playbook
     </div>
     <span class="pb-sub">篮球战术板</span>
-    <div class="pb-spacer"></div>
     <button data-act="help" title="使用说明" aria-label="使用说明">${icon('help',20)}</button>
+    <nav class="pb-nav" aria-label="战术导航">
+      <button data-act="discover" aria-haspopup="dialog">${icon('discover')}发现</button>
+      <button data-act="signed" aria-haspopup="dialog">${icon('layers')}线上战术库</button>
+      <button data-act="library" aria-haspopup="dialog">${icon('folder')}本地战术库</button>
+      <div class="pb-feedback">
+        <button aria-label="反馈与建议" aria-expanded="false" aria-controls="pb-feedback-panel">💬<span>反馈与建议</span></button>
+        <section id="pb-feedback-panel" hidden>
+          <h2>反馈与建议</h2>
+          <p>有更好的玩法？遇到了问题？<br>欢迎添加战术板作者微信，一起打磨战术板。</p>
+          <div>微信号 <strong>lxx1258012520</strong><button aria-label="复制微信号">复制</button></div>
+          <div>邮箱 <a href="mailto:794863296@qq.com">794863296@qq.com</a><button aria-label="复制邮箱">复制</button></div>
+        </section>
+      </div>
+    </nav>
+    <div class="pb-spacer"></div>
     <i class="pb-divider"></i>
     <button data-act="new">${icon('plus')}新建</button>
-    <button data-act="library">${icon('folder')}战术库</button>
+    <button data-act="return" class="pb-dark">${icon('back',16)}返回编辑</button>
     <button data-act="save" class="pb-dark">${icon('save',17)}保存<span>战术</span></button>
+    <div class="pb-account" aria-label="Freelog 账号" role="group" hidden>
+      <div class="pb-guest">
+        <button type="button" data-act="login">登录</button>
+        <button type="button" data-act="register">注册</button>
+      </div>
+      <div class="pb-member" hidden>
+        <span class="pb-avatar" aria-hidden="true"><span></span><img alt="" hidden></span>
+        <span class="pb-username"></span>
+        <button type="button" data-act="logout" aria-label="退出登录">退出<span>登录</span></button>
+      </div>
+    </div>
   </div>
 </header>
 <main class="pb-wrap pb-work">
   <section class="pb-board" aria-label="半场战术板">
     <div class="pb-tools">
+      <div class="pb-view-info"><b>线上战术</b><strong></strong><small></small></div>
       ${tools.map(([id, name, tip]) => `<button data-tool="${id}" title="${tip}" aria-label="${name}">${icon(id)}<span>${name}</span></button>`).join('')}
       <div class="pb-spacer"></div>
       <button data-act="undo" title="撤销 (Ctrl+Z)" aria-label="撤销">${icon('undo')}</button>
@@ -79,7 +129,7 @@ export const view = `
     </div>
     <div class="pb-court">
       <canvas aria-hidden="true"></canvas>
-      <svg viewBox="0 0 1000 680" preserveAspectRatio="none" class="pb-field" aria-label="3 对 3 篮球半场">
+      <svg viewBox="0 0 1000 680" class="pb-field" aria-label="3 对 3 篮球半场">
         ${courtLines}
         <g class="pb-drawings"></g>
         <g class="pb-pieces"></g>
@@ -89,6 +139,7 @@ export const view = `
           <circle r="11" fill="#fa5c16" stroke="white" stroke-width="3.5"/>
         </g>
       </svg>
+      <div class="pb-gate" role="status" hidden></div>
     </div>
     <div class="pb-player">
       <button data-act="previous" title="上一步" aria-label="上一步">${icon('previous',20)}</button>
@@ -106,6 +157,7 @@ export const view = `
   <aside class="pb-panel">
     <div class="pb-summary">
       <div class="pb-title"><button data-act="rename"><strong></strong>${icon('pen',16)}</button><span>3V3 · 半场</span></div>
+      <div class="pb-watch-intro"></div>
       <div class="pb-legend">
         <span><i></i>进攻方</span><span><i></i>防守方</span>
         <span><svg width="17" height="17" viewBox="-20 -20 40 40">${basketball}</svg>篮球</span>
@@ -123,4 +175,17 @@ export const view = `
   </aside>
 </main>
 <dialog aria-labelledby="pb-dialog-title"></dialog>
+<dialog class="pb-drawer" aria-labelledby="pb-drawer-title">
+  <header>
+    <button data-back aria-label="返回列表" hidden>${icon('back')}</button>
+    <h2 id="pb-drawer-title"></h2>
+    <button data-dismiss aria-label="关闭">${icon('close')}</button>
+  </header>
+  <div class="pb-drawer-body">
+    <div class="pb-feature"></div>
+    <label class="pb-search">${icon('search',18)}<input type="search" placeholder="搜索战术、作者或标签" aria-label="搜索战术、作者或标签"></label>
+    <div class="pb-filters"></div>
+    <div class="pb-catalog"></div>
+  </div>
+</dialog>
 <div class="pb-toast" role="status" hidden></div>`

@@ -1,0 +1,162 @@
+#basketball-root [hidden] { display:none!important }
+.pb-nav { display:flex; align-items:center; gap:2px; margin-left:12px }
+.pb-feedback { position:relative }
+#pb-feedback-panel {
+  position:absolute; z-index:50; top:100%; right:0; width:min(352px,94vw);
+  background:white; border:1px solid var(--edge); border-radius:14px;
+  padding:18px; box-shadow:0 12px 36px #15192324; font-size:14px;
+}
+#pb-feedback-panel p { color:#575e69; margin:8px 0 12px; line-height:1.7 }
+#pb-feedback-panel div { display:grid; grid-template-columns:48px 1fr auto; align-items:center; gap:6px; border-top:1px solid var(--edge); padding:6px 0 }
+#pb-feedback-panel a { color:#b63e08; overflow-wrap:anywhere }
+#basketball-root #pb-feedback-panel button { height:30px; color:#b63e08; background:#fff0e7; padding:0 8px }
+@media(min-width:981px) and (max-width:1250px), (max-width:700px) {
+  .pb-feedback > button span { display:none }
+}
+@media(max-width:700px) {
+  .pb-top .pb-wrap { position:relative }
+  .pb-feedback { position:static }
+  #pb-feedback-panel { left:0; right:auto; top:auto; max-width:100%; padding:12px }
+}
+#basketball-root .pb-nav [data-act=discover] { color:#ce4408; font-weight:700 }
+#basketball-root .pb-nav [data-act=discover]:hover { background:#fff0e7 }
+#basketball-root .pb-top .pb-sub { display:none }
+#basketball-root .pb-top .pb-wrap { max-width:1480px }
+#basketball-root:not(.pb-watching) [data-act=return], .pb-view-info { display:none }
+
+#basketball-root.pb-watching [data-act=save],
+#basketball-root.pb-watching [data-act=new],
+#basketball-root.pb-watching [data-act=library],
+#basketball-root.pb-watching [data-act=help],
+#basketball-root.pb-watching [data-act=add],
+#basketball-root.pb-watching .pb-tools button:not([data-act=expand]),
+.pb-watching .pb-divider,#basketball-root.pb-watching .pb-title svg { display:none }
+.pb-watching .pb-field { pointer-events:none; touch-action:auto }
+#basketball-root.pb-watching .pb-title button { pointer-events:none; opacity:1 }
+.pb-watching .pb-view-info { display:flex; align-items:center; gap:12px; min-width:0 }
+.pb-view-info b { flex:none; color:#b64210; background:#fff0e6; padding:4px 8px; border-radius:6px; font-size:12px }
+.pb-view-info strong,.pb-view-info small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pb-view-info strong { font-size:16px }
+.pb-view-info small { color:#707783 }
+.pb-blocked .pb-pieces,.pb-blocked .pb-drawings { visibility:hidden }
+.pb-blocked .pb-panel,.pb-blocked .pb-player { display:none }
+.pb-blocked .pb-board { width:100%; max-width:var(--court-width); margin:auto }
+.pb-gate {
+  position:absolute; inset:0; overflow:auto; display:flex; flex-direction:column; align-items:center;
+  justify-content:safe center; padding:16px; gap:12px; background:#191923c9; color:white; text-align:center;
+}
+.pb-gate img { width:100px; max-height:25%; object-fit:cover; border-radius:8px }
+.pb-gate strong { font-size:18px }
+#basketball-root .pb-gate .pb-dark { background:#e64a08; min-height:38px }
+#basketball-root .pb-gate .pb-dark:hover { background:#b93b06 }
+
+#basketball-root .pb-drawer {
+  position:fixed; inset:0 0 0 auto; margin:0; width:min(520px,100vw); max-width:100%;
+  height:100dvh; max-height:100dvh; padding:0; border-radius:18px 0 0 18px; overflow:hidden;
+  box-shadow:-16px 0 56px #0d162321; --side:24px;
+}
+#basketball-root .pb-drawer[open] { display:flex; flex-direction:column }
+@media(prefers-reduced-motion:no-preference) {
+  .pb-drawer[open] { animation:pb-slide .22s ease-out }
+  @keyframes pb-slide { from { transform:translateX(100%) } to { transform:translateX(0) } }
+}
+#basketball-root .pb-drawer header { padding:16px var(--side); border-bottom:1px solid var(--edge) }
+#basketball-root .pb-drawer h2 { display:block; flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:20px }
+#basketball-root .pb-drawer header button { padding:0; width:36px; flex:none; background:#f4f5f7; border-radius:50% }
+.pb-drawer-body { overflow:auto; overscroll-behavior:contain; padding:20px var(--side) 40px; scrollbar-width:thin }
+#basketball-root .pb-drawer .pb-hero {
+  position:relative; isolation:isolate; width:100%; height:auto; min-height:140px; aspect-ratio:3;
+  border-radius:14px; background:#1a202e; color:white; display:flex; align-items:flex-start;
+  flex-direction:column; justify-content:center; gap:9px; overflow:hidden; padding:16px 5%; margin-bottom:18px;
+}
+.pb-hero img { width:100%; height:100%; position:absolute; inset:0; object-fit:cover; object-position:right; z-index:-2 }
+.pb-hero .pb-poster { left:auto; width:39%; object-fit:contain; object-position:center; background:#151923; z-index:0 }
+.pb-hero::before { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(95deg,#151923 2%,#151923aa 40%,transparent 70%) }
+.pb-hero strong { font-size:22px; text-align:left; max-width:60%; overflow:hidden; text-overflow:ellipsis }
+.pb-hero small { font-size:12px; font-weight:700; letter-spacing:2px; color:#ffac71 }
+.pb-hero span { font-size:13px; display:flex; gap:6px; align-items:center }
+#basketball-root .pb-drawer .pb-search { display:flex; align-items:center; gap:10px; border-radius:10px; background:#f3f5f7; color:#727987; margin:0; padding:0 14px }
+#basketball-root .pb-search input { background:none; color:var(--ink); border:0; margin:0; padding:11px 0; min-width:0; font-size:14px }
+.pb-filters { display:flex; gap:6px; overflow:auto; scrollbar-width:none; margin:15px 0 8px }
+.pb-filters:empty { display:none }
+#basketball-root .pb-filters button { height:32px; padding:0 12px; border-radius:18px; color:#545c69; font-size:13px }
+#basketball-root .pb-filters [aria-pressed=true] { background:#1d222b; color:white }
+.pb-catalog { text-align:center; margin-top:8px }
+.pb-entry { padding:14px 0; border-bottom:1px solid var(--edge) }
+#basketball-root .pb-catalog p { padding:32px 0 0 }
+#basketball-root .pb-catalog .pb-card {
+  width:100%; gap:14px; padding:0; justify-content:flex-start; text-align:left; white-space:normal;
+  height:auto;
+}
+#basketball-root .pb-catalog .pb-card:hover { background:#fff9f4 }
+.pb-cover {
+  display:grid; place-items:center; position:relative; width:92px; aspect-ratio:1.28; border-radius:10px;
+  overflow:hidden; flex:none; background:linear-gradient(140deg,#ff914a,#dd460c); color:white;
+}
+.pb-cover::before,.pb-cover::after { position:absolute; width:80%; aspect-ratio:1; top:-45%; border-radius:50%; border:2px solid #ffffff55; content:'' }
+.pb-cover::after { top:75%; width:40% }
+.pb-cover:has(img:not([hidden])) { aspect-ratio:1 }
+.pb-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#161c29; z-index:1 }
+.pb-details { min-width:0; display:grid; gap:4px; flex:1 }
+.pb-details > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pb-details strong { font-size:16px }
+.pb-details strong { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow-wrap:anywhere }
+.pb-details small { color:#777e89; font-size:12px }
+#basketball-root button.pb-intro {
+  width:100%; height:auto; padding:9px 11px; gap:8px; margin-top:10px; white-space:normal;
+  text-align:left; font-size:13px; font-weight:400; line-height:1.65; color:#495160; background:#f6f7f9;
+}
+#basketball-root button.pb-intro:hover { background:#fff0e6 }
+.pb-intro span {
+  flex:1; min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; overflow-wrap:anywhere;
+}
+.pb-intro b { color:#b6430d; margin-right:8px; white-space:nowrap }
+.pb-intro svg { transform:rotate(180deg); color:#7b8390 }
+#basketball-root .pb-feature .pb-intro { margin:0 0 16px }
+#basketball-root .pb-gate .pb-intro { max-width:400px; margin:0; flex:none }
+.pb-intro-full { margin-top:18px; overflow-wrap:anywhere }
+.pb-intro-full + .pb-intro-full { border-top:1px solid var(--edge); padding-top:18px }
+.pb-intro-full img { display:block; width:100%; max-height:30dvh; object-fit:contain; margin-bottom:14px; border-radius:10px; background:#171d29 }
+.pb-intro-full strong { font-size:17px }
+.pb-intro-full p { white-space:pre-wrap; margin:8px 0 0 }
+.pb-badge { display:flex; align-items:center; gap:3px; padding:4px 7px; font-size:12px; border-radius:6px; background:#eff1f4; color:#555d68; white-space:nowrap }
+.pb-badge[data-access=ready] { background:#e6f6ee; color:#137550 }
+.pb-badge[data-access=locked] { background:#fff1e6; color:#b54308 }
+
+@media(max-width:1130px) {
+  .pb-nav { margin-left:0 }
+  #basketball-root .pb-top .pb-wrap { gap:3px }
+  #basketball-root .pb-top button { padding-inline:7px }
+  .pb-username { max-width:6em }
+  .pb-top .pb-divider { display:none }
+}
+@media(max-width:980px) {
+  #basketball-root .pb-top .pb-wrap { flex-wrap:wrap; height:auto; padding:7px 0; justify-content:space-between; row-gap:4px }
+  .pb-top .pb-logo { order:-3 }
+  .pb-top .pb-account { order:-2; border:0; padding:0; margin:0; max-width:50% }
+  .pb-top .pb-spacer { order:-1; flex:0 0 100%; height:0 }
+  .pb-nav { margin-right:auto }
+}
+@media(max-width:560px) {
+  #basketball-root .pb-top button { font-size:13px; padding:0 5px }
+  #basketball-root .pb-nav button svg,#basketball-root .pb-top [data-act=return] svg { display:none }
+  #basketball-root .pb-drawer { border-radius:0; --side:16px }
+  #basketball-root .pb-drawer .pb-hero { min-height:118px }
+  .pb-hero strong { font-size:18px }
+  #basketball-root .pb-filters button { padding:0 7px; font-size:12px }
+  .pb-filters { gap:2px }
+  .pb-cover { width:65px }
+  #basketball-root .pb-catalog .pb-card { gap:9px }
+  .pb-view-info { padding-left:5px }
+  .pb-view-info strong,.pb-gate strong { font-size:14px }
+  .pb-gate img { display:none }
+}
+@media(max-width:370px) {
+  #basketball-root .pb-top button { padding:0 3px }
+  #basketball-root .pb-top [data-act=new] svg { display:none }
+  #basketball-root .pb-top [data-act=help] { order:-2; margin-right:auto }
+  #basketball-root .pb-top [data-act=return] { padding:0 9px }
+  #basketball-root .pb-top [data-act=save] { margin:0 }
+  #basketball-root .pb-filters button { padding:0 5px }
+}

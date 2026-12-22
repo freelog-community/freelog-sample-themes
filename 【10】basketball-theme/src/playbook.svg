@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 174" fill="none">
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".4">
+      <stop stop-color="#141821"/><stop offset=".58" stop-color="#222735"/><stop offset="1" stop-color="#393342"/>
+    </linearGradient>
+    <radialGradient id="ball" cx=".3" cy=".18" r=".82">
+      <stop stop-color="#ffb455"/><stop offset=".43" stop-color="#ff7623"/><stop offset=".8" stop-color="#ed480d"/><stop offset="1" stop-color="#af2909"/>
+    </radialGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 20V0H20" stroke="white" opacity=".12"/>
+    </pattern>
+    <pattern id="texture" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".78" fill="#571506"/><circle cx="3" cy="3" r=".78" fill="#571506"/>
+    </pattern>
+    <clipPath id="rim"><circle r="67"/></clipPath>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h520v174H0z"/>
+  <g transform="rotate(-16 380 90)">
+    <path fill="url(#grid)" d="M172-124h402v450H172z"/>
+    <g stroke="#fbefe2" stroke-width="2" opacity=".28">
+      <circle cx="505" cy="72" r="181"/>
+      <path d="M527-48V82H393V-48M393 82a67 67 0 0 0 134 0"/>
+    </g>
+    <path d="M315 234 494-62h110L425 234" fill="#ff5d1b"/>
+    <path d="M301 232 477-60" stroke="#fe752b" stroke-width="5"/>
+  </g>
+  <g transform="translate(414 103) rotate(28)">
+    <circle cy="10" r="72" fill="#0a0c16" opacity=".45"/>
+    <circle r="67" fill="url(#ball)"/>
+    <circle r="67" fill="url(#texture)" opacity=".34"/>
+    <g clip-path="url(#rim)" stroke="#341912" stroke-width="4.8">
+      <path d="M-82 14Q-15-36 82 12M-22-75Q-52-6-16 73M-62-49Q-52 0-58 41M50-61C-27-28-20 35 55 54"/>
+    </g>
+    <path d="M-65-12A66 66 0 0 1 41-52" stroke="#ffe1a3" stroke-width="2" opacity=".6"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+    <path d="M240 132Q288 39 352 45" stroke="white" stroke-dasharray="7 9"/>
+    <path d="m334 34 20 11-18 11M256 35l13 13m0-13-13 13" stroke="white"/>
+    <circle cx="236" cy="142" r="9" stroke="#ff852e"/>
+    <path d="m302 121 12 12m0-12-12 12M469 22l12 12m0-12-12 12" stroke="#ffab6b"/>
+  </g>
+</svg>

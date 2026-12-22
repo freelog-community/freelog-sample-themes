@@ -1,16 +1,14 @@
-export const WIDTH = 1000;
-export const HEIGHT = 680;
-export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-export const PLAYER_RADIUS = 32; // Includes the white outline and one unit of clearance.
-export const SPACING = 2 * PLAYER_RADIUS;
+import { WIDTH, HEIGHT, PLAYER_RADIUS, clamp, distance, mix } from './geometry.js';
+import { runPath } from './routes.js';
+export { WIDTH, HEIGHT, PLAYER_RADIUS, clamp } from './geometry.js';
+// At maximum overlap, each marker's edge passes through the other's center.
+export const SPACING = PLAYER_RADIUS;
 const DELAY_SECONDS = 0.2;
 const bounds = (x, y) => [
   clamp(x, PLAYER_RADIUS, WIDTH - PLAYER_RADIUS),
   clamp(y, PLAYER_RADIUS, HEIGHT - PLAYER_RADIUS),
 ];
-const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const ease = t => t * t * (3 - 2 * t);
-const mix = (a, b, t) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
 
 // Repair old drafts in team order. Only move a marker if its place is taken.
 export function spacePlayers(players) {
@@ -41,21 +39,20 @@ export function spacePlayers(players) {
 }
 
 // Sweep the whole pointer segment so a fast drag cannot skip over a marker.
-function sweep(players, index, start, end) {
+function sweep(blockers, start, end) {
   const dx = end[0] - start[0], dy = end[1] - start[1];
   const length2 = dx * dx + dy * dy;
   let fraction = 1;
   let blocker;
-  for (let i = 0; i < players.length; i++) {
-    if (i === index) continue;
-    const x = players[i][0] - start[0], y = players[i][1] - start[1];
+  for (const player of blockers) {
+    const x = player[0] - start[0], y = player[1] - start[1];
     const dot = x * dx + y * dy;
     const discriminant = dot * dot - length2 * (x * x + y * y - SPACING ** 2);
     if (dot <= 1e-7 || discriminant <= 0) continue;
     const entry = Math.max(0, (dot - Math.sqrt(discriminant)) / length2);
     if (entry < fraction) {
       fraction = entry;
-      blocker = players[i];
+      blocker = player;
     }
   }
   return { position:mix(start, end, fraction), blocker };
@@ -63,15 +60,69 @@ function sweep(players, index, start, end) {
 
 export function dragPlayer(players, index, desired) {
   const end = bounds(...desired);
-  const { position, blocker } = sweep(players, index, players[index], end);
+  const blockers = players.filter((_, i) => i !== index);
+  const { position, blocker } = sweep(blockers, players[index], end);
   if (!blocker) return position;
   // Keep the tangential component so the pointer can slide around a screen.
   const nx = (position[0] - blocker[0]) / SPACING;
   const ny = (position[1] - blocker[1]) / SPACING;
   const inward = (end[0] - position[0]) * nx + (end[1] - position[1]) * ny;
   const slide = bounds(end[0] - nx * inward, end[1] - ny * inward);
-  const result = sweep(players, index, position, slide).position;
-  return sweep(players, index, players[index], result).position;
+  const result = sweep(blockers, position, slide).position;
+  return sweep(blockers, players[index], result).position;
+}
+
+// A local sidestep can get trapped between two stationary players. Find a
+// shortest route through visible points around their collision circles.
+function detour(start, end, blockers) {
+  if (!sweep(blockers, start, end).blocker) return;
+  const points = [start, end];
+  const count = 32;
+  // Keep the chords between adjacent points outside the collision radius.
+  const radius = (SPACING + 0.5) / Math.cos(Math.PI / count);
+  for (const [x, y] of blockers) {
+    for (let k = 0; k < count; k++) {
+      const angle = 2 * Math.PI * k / count;
+      const p = bounds(x + radius * Math.cos(angle), y + radius * Math.sin(angle));
+      if (blockers.every(q => distance(p, q) >= SPACING)) points.push(p);
+    }
+  }
+
+  const lengths = points.map(() => Infinity);
+  const previous = [];
+  const visited = new Set();
+  lengths[0] = 0;
+  for (;;) {
+    let next = -1;
+    let best = Infinity;
+    for (const [i, p] of points.entries()) {
+      if (visited.has(i)) continue;
+      const estimate = lengths[i] + distance(p, end);
+      if (estimate < best) {
+        best = estimate;
+        next = i;
+      }
+    }
+    if (next < 0) return;
+    if (next === 1) break;
+    visited.add(next);
+    for (const [i, p] of points.entries()) {
+      if (visited.has(i)) continue;
+      const length = lengths[next] + distance(points[next], p);
+      if (length >= lengths[i] || sweep(blockers, points[next], p).blocker) continue;
+      lengths[i] = length;
+      previous[i] = next;
+    }
+  }
+
+  // Use distance along the path so the player doesn't stop at each waypoint.
+  return t => {
+    const d = t * lengths[1];
+    let b = 1;
+    while (lengths[previous[b]] > d) b = previous[b];
+    const a = previous[b];
+    return mix(points[a], points[b], (d - lengths[a]) / (lengths[b] - lengths[a]));
+  };
 }
 
 // For each pair, find the closest approach *between* consecutive samples.
@@ -152,20 +203,43 @@ function crowdedMotion(from, to, lag) {
   return { frames, times };
 }
 
-function planMotion(from, to, duration) {
+function planMotion(from, to, duration, runs) {
   const lag = Math.min(0.2, DELAY_SECONDS / duration);
   const times = Array.from({ length:101 }, (_, k) => k / 100);
   if (!times.includes(lag)) times.splice(Math.ceil(lag * 100), 0, lag);
   const starts = from.map((_, i) => i < 3 ? 0 : times.indexOf(lag));
-  const frames = times.map(t => from.map((p, i) => {
-    const start = times[starts[i]];
-    return mix(p, to[i], ease(Math.max(0, (t - start) / (1 - start))));
-  }));
-  const moving = from.map((p, i) => distance(p, to[i]) > 1e-6);
+  const moving = from.map((p, i) => !!runs[i] || distance(p, to[i]) > 1e-6);
+  const drawn = runs.map((line, i) => runPath(from[i], line, to[i]));
+  function tryPaths(paths) {
+    const frames = times.map(t => from.map((p, i) => {
+      const start = times[starts[i]];
+      const progress = ease(Math.max(0, (t - start) / (1 - start)));
+      return paths[i] ? bounds(...paths[i](progress)) : mix(p, to[i], progress);
+    }));
+    if (resolveContacts(frames, starts, moving)) return { frames, times };
+  }
+  const direct = tryPaths(drawn);
+  if (direct) return direct;
+  const blockers = from.filter((_, i) => !moving[i]);
+  if (blockers.length) {
+    const paths = from.map((p, i) => moving[i] && (detour(p, to[i], blockers) ?? drawn[i]));
+    if (paths.some(Boolean)) {
+      const around = tryPaths(paths);
+      if (around) return around;
+    }
+  }
+  if (drawn.length) {
+    const straight = tryPaths([]);
+    if (straight) return straight;
+  }
+  return crowdedMotion(from, to, lag);
+}
+
+function resolveContacts(frames, starts, moving) {
   for (let pass = 0; pass < 20; pass++) {
     let clear = true;
-    for (let i = 0; i < from.length; i++) {
-      for (let j = i + 1; j < from.length; j++) {
+    for (let i = 0; i < moving.length; i++) {
+      for (let j = i + 1; j < moving.length; j++) {
         const contact = closestContact(frames, i, j);
         if (!contact) continue;
         clear = false;
@@ -195,16 +269,16 @@ function planMotion(from, to, duration) {
         if (wj) sidestep(frames, j, starts[j], at, normal, -Math.min(b, gap - shift));
       }
     }
-    if (clear) return { frames, times };
+    if (clear) return true;
   }
-  return crowdedMotion(from, to, lag);
+  return false;
 }
 
 // Cache just the active transition. Seeking and changing speed sample the same paths.
 let cached;
-export function movingPlayers(from, to, duration, t) {
-  const key = JSON.stringify([from, to, duration]);
-  if (cached?.key !== key) cached = { key, ...planMotion(from, to, duration) };
+export function movingPlayers(from, to, duration, t, runs = []) {
+  const key = JSON.stringify([from, to, duration, runs]);
+  if (cached?.key !== key) cached = { key, ...planMotion(from, to, duration, runs) };
   const { frames, times } = cached;
   const k = Math.max(1, times.findIndex(time => time >= t));
   const fraction = (t - times[k - 1]) / (times[k] - times[k - 1]);
